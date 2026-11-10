@@ -1,0 +1,195 @@
+{
+  "name": "plugllm-ragy",
+  "displayName": "PlugLLM · RAGy",
+  "description": "Учебный ИИ-агент: контекст RAGy, правки с diff, сборка и исправление ошибок.",
+  "version": "0.4.0",
+  "publisher": "hse-local",
+  "private": true,
+  "license": "UNLICENSED",
+  "engines": {
+    "vscode": "^1.85.0",
+    "node": ">=20"
+  },
+  "categories": [
+    "Machine Learning",
+    "Other"
+  ],
+  "main": "./extension.js",
+  "activationEvents": [],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false
+    },
+    "virtualWorkspaces": false
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "check": "node --check extension.js && node --check src/agent.js && node --check src/protocol.js && node --check src/workspace.js && node --check src/transport.js && node --check src/process.js && node --check media/main.js && node --check src/terminal.js && node --check src/validation.js && node --check src/commands.js",
+    "package": "vsce package --no-dependencies --allow-missing-repository --out plugllm-ragy-0.4.0.vsix",
+    "demo": "node scripts/mock-server.js"
+  },
+  "devDependencies": {
+    "@vscode/vsce": "3.6.0"
+  },
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "plugllm",
+          "title": "PlugLLM",
+          "icon": "media/icon.svg"
+        }
+      ]
+    },
+    "views": {
+      "plugllm": [
+        {
+          "type": "webview",
+          "id": "plugllm.chat",
+          "name": "PlugLLM · RAGy"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "plugllm.open",
+        "title": "PlugLLM: Открыть чат"
+      },
+      {
+        "command": "plugllm.sendToAI",
+        "title": "PlugLLM: Review this code"
+      },
+      {
+        "command": "plugllm.stop",
+        "title": "PlugLLM: Остановить"
+      },
+      {
+        "command": "plugllm.clear",
+        "title": "PlugLLM: Очистить историю"
+      },
+      {
+        "command": "plugllm.setApiKey",
+        "title": "PlugLLM: Задать API-ключ сервера"
+      },
+      {
+        "command": "plugllm.showTerminal",
+        "title": "PlugLLM: Показать терминал агента"
+      },
+      {
+        "command": "plugllm.toggleAutonomous",
+        "title": "PlugLLM: Переключить автономный режим"
+      }
+    ],
+    "menus": {
+      "editor/context": [
+        {
+          "command": "plugllm.sendToAI",
+          "when": "editorHasSelection",
+          "group": "navigation"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "PlugLLM",
+      "properties": {
+        "plugllm.serverUrl": {
+          "type": "string",
+          "default": "http://127.0.0.1:11434/v1",
+          "scope": "machine",
+          "description": "OpenAI-совместимый API. /v1 добавляется только к корню URL."
+        },
+        "plugllm.model": {
+          "type": "string",
+          "default": "qwen2.5-coder:3b",
+          "description": "Имя модели на сервере."
+        },
+        "plugllm.temperature": {
+          "type": "number",
+          "default": 0.2,
+          "minimum": 0,
+          "maximum": 2
+        },
+        "plugllm.maxIterations": {
+          "type": "integer",
+          "default": 100,
+          "minimum": 1,
+          "maximum": 100
+        },
+        "plugllm.buildCommand": {
+          "type": "string",
+          "default": "",
+          "description": "Команда сборки/тестов после каждого пакета правок и команд. Пусто — автоматические npm check/build/test и проверки синтаксиса."
+        },
+        "plugllm.verifyCommand": {
+          "type": "string",
+          "default": "",
+          "description": "Проверка запуска после правок и команд. Долгоживущий процесс останавливается после контрольного интервала."
+        },
+        "plugllm.verifyGraceMs": {
+          "type": "integer",
+          "default": 3000,
+          "minimum": 100,
+          "maximum": 30000
+        },
+        "plugllm.commandTimeoutMs": {
+          "type": "integer",
+          "default": 120000,
+          "minimum": 1000,
+          "maximum": 600000
+        },
+        "plugllm.requestTimeoutMs": {
+          "type": "integer",
+          "default": 180000,
+          "minimum": 1000,
+          "maximum": 600000
+        },
+        "plugllm.autoApprove": {
+          "type": "boolean",
+          "default": false,
+          "scope": "machine",
+          "description": "Начальное значение автономного режима. Переключатель в панели сохраняет режим отдельно для каждого workspace."
+        },
+        "plugllm.contextMaxChars": {
+          "type": "integer",
+          "default": 24000,
+          "minimum": 4000,
+          "maximum": 200000
+        },
+        "plugllm.contextFileChars": {
+          "type": "integer",
+          "default": 6000,
+          "minimum": 1000,
+          "maximum": 30000
+        },
+        "plugllm.errorStack": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "python",
+            "typescript",
+            "maven",
+            "cargo",
+            "generic"
+          ],
+          "default": "auto"
+        },
+        "plugllm.ragEnabled": {
+          "type": "boolean",
+          "default": false,
+          "description": "Добавлять результаты /search из RAGy в контекст задачи."
+        },
+        "plugllm.ragUrl": {
+          "type": "string",
+          "default": "http://127.0.0.1:8000",
+          "scope": "machine"
+        },
+        "plugllm.ragTopK": {
+          "type": "integer",
+          "default": 3,
+          "minimum": 1,
+          "maximum": 10
+        }
+      }
+    }
+  }
+}
